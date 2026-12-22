@@ -3,6 +3,33 @@
 Libreria C# destinata anche a Unity 6, con target .NET Standard 2.1,
 linguaggio C# 9 e nullable reference types abilitati.
 
+## Scelta dei piani dopo la scoperta della missione
+
+Quando il giocatore scopre la missione, LazyBrain abbandona il piano investigativo
+e usa MissionEvaluator per confrontare i tabelloni prodotti da MovePlanner.
+Vince il piano con meno turni attesi residui. Se più piani completano la missione,
+si preferisce quello con meno mosse. Negli altri pareggi e quando il bersaglio
+è ancora sconosciuto, restano in uso i criteri investigativi.
+
+Le condizioni di Mission sono alternative. CompleteCondition associa le caselle
+numerate agli ID del grafo e identifica i bersagli mobili. Sui tabelloni simulati
+le pedine vanno identificate per colore e travestimento perché sono copie.
+
+TravelTimeEstimator calcola su richiesta una colonna della matrice per destinazione
+e tipo di movimento. Per ogni casella enumera le 120 terne fisiche dell'urna
+di ProphecyPhantom senza consumare numeri casuali. Per ogni terna considera tutti
+gli ordini e la possibilità di fermarsi. Il costo è un turno più la media del
+miglior costo residuo per ciascuna estrazione. L'iterazione termina quando la
+variazione massima è inferiore a 1e-9 turni.
+
+Il costo misura i turni del giocatore che sta scegliendo. Il piano corrente usa
+le regole reali, inclusi salti e occupazione. La previsione successiva considera
+il grafo libero e il bersaglio fermo nella posizione risultante. Non simula
+i turni degli altri giocatori. Nel regolamento 1988 il giocatore non può spostare
+direttamente una pedina altrui, quindi quel costo è infinito salvo arrivo già avvenuto.
+
+Per verificare le probabilità e le scelte della CPU eseguire
+`dotnet test ../Inkognito.tests --filter FullyQualifiedName~MissionPlanningTests`.
 ## Requisiti
 
 - SDK .NET 10 per compilare la soluzione. Il target della DLL resta .NET Standard 2.1.

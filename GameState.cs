@@ -31,6 +31,7 @@ namespace Inkognito.Core
         public IReadOnlyList<Move>? CurrentPlayersMoves { get; set; }
 
         public readonly ProphecyPhantom prophecyPhantom;
+        internal TravelTimeEstimator TravelTimes { get; }
         public Board Board { get; }
         public int TurnNumber { get; private set; } = 1;
         /// <summary>Indice del posto corrente nella lista Players, inclusi i posti vuoti.</summary>
@@ -131,6 +132,7 @@ namespace Inkognito.Core
 
             // Creazione del ProphecyPhantom
             prophecyPhantom = new ProphecyPhantom(random, rs);
+            TravelTimes = new TravelTimeEstimator(Board, rs);
 
             // Scelta del giocatore che inizia il turno: tra i posti occupati, uno a caso.
 
@@ -250,6 +252,7 @@ namespace Inkognito.Core
 
             // Creazione del ProphecyPhantom
             prophecyPhantom = new ProphecyPhantom(random);
+            TravelTimes = new TravelTimeEstimator(Board, prophecyPhantom.Reference);
 
             // Scelta del giocatore che inizia il turno: tra i posti occupati, uno a caso.
 
@@ -538,7 +541,7 @@ namespace Inkognito.Core
             foreach(Move m in CurrentPlayersMoves!)
             {
                 SubmitMove(m);
-                AvailableMoves.FindLast(p => p.Move == m.MoveTypeConsumed).IsConsumed = true;
+                AvailableMoves.First(p => !p.IsConsumed && p.Move == m.MoveTypeConsumed).IsConsumed = true;
             }
 
             //Ora: se sulla board ci sono pupazzi sulla stessa casella, vai in query.
@@ -631,9 +634,9 @@ namespace Inkognito.Core
         public Pawn? GetPawnOf(Identity id)
         {
             // prendi il player con l'identità id
-            Player pl = GetPlayerById(id)!;
-            Pawn pa = pl!.PawnsByDisguise[pl.Disguise];
-            return pa;
+            if (id == Identity.A) return AmbassadorPawn;
+            var player = GetPlayerById(id);
+            return player?.PawnsByDisguise[player.Disguise];
         }
 
         private Player CreateAmbassadorPlayer(string name, Random random)

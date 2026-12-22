@@ -7,7 +7,7 @@ namespace Inkognito.Core
     public sealed class ProphecyPhantom
     {
         private readonly Random random;
-        private readonly Ruleset reference;
+        internal Ruleset Reference { get; }
 
         public ProphecyPhantom(Random random)
             : this(random, Ruleset.RULESET_1988)
@@ -17,13 +17,13 @@ namespace Inkognito.Core
         public ProphecyPhantom(Random random, Ruleset r)
         {
             this.random = random ?? throw new ArgumentNullException(nameof(random));
-            reference = r;
+            Reference = r;
         }
 
         /// <summary>Estrae tre voci senza reinserimento; a ogni chiamata riparte dalle dieci voci.</summary>
         public List<MoveIndication> DrawMoves()
         {
-            var remaining = GetAvailableMoves();
+            var remaining = GetAvailableMoves(Reference);
             var moves = new MoveIndication[3];
             for (int i = 0; i < moves.Length; i++)
             {
@@ -35,7 +35,7 @@ namespace Inkognito.Core
             return moves.ToList();
         }
 
-        private List<MoveType> GetAvailableMoves()
+        internal static List<MoveType> GetAvailableMoves(Ruleset reference)
         {
             switch (reference)
             {

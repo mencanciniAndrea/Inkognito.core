@@ -1,4 +1,4 @@
-﻿using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Drawing;
@@ -29,8 +29,14 @@ namespace Inkognito.Core.Brains
 
             Console.Out.WriteLine($"Numero di piani possibili: {possiblePlans.Count}");
 
+            possiblePlans = new MissionEvaluator(gameState).BestPlans(possiblePlans);
+            if (possiblePlans.Count == 1)
+            {
+                CurrentPlan = possiblePlans[0];
+                return;
+            }
+
             var plausiblePlans = new List<Plan>();
-            int dummyPlans = 0;
             foreach (var plan in possiblePlans)
             {
                 // verificare se il piano è legale prima di valutarlo
@@ -52,7 +58,6 @@ namespace Inkognito.Core.Brains
                         {
                             //Console.Out.WriteLine($"Piano dummy. Casella già visitata: {move.To.Id}");
                             dummyPlan = true;
-                            dummyPlans++;
                         }
                         else
                         {
@@ -74,7 +79,8 @@ namespace Inkognito.Core.Brains
             if(plausiblePlans.Count == 0)
             {
                 Console.Out.WriteLine($"Nessun piano legale non dummy trovato!");
-                Console.Out.WriteLine($"Devi scegliere tra {dummyPlans} piani dummy o non fare niente");
+                CurrentPlan = possiblePlans[0];
+                return;
             }
 
             // super-lazy... scegli il primo che non sia vuoto, se c'è.
@@ -585,7 +591,7 @@ namespace Inkognito.Core.Brains
             {
                 return dismissionPlans[0];
             }
-            return legalPlans[0];
+            return new MissionEvaluator(gameState).BestPlans(legalPlans)[0];
         }
 
         /// <summary>
@@ -741,28 +747,24 @@ namespace Inkognito.Core.Brains
                 }
             }
 
-            if(gameState.ActivePlayers == 3)
-            {
+            if (gameState.ActivePlayers == 3)
                 SetEventuallyPlayAlone(brainOwner, gameState);
-                if(brainOwner.Memory!.IMustPlayAlone == YES_OR_NO.YES)
-                {
-                    // Se devi giocare da solo, aggiorna subito la missione e scappa!
-                    brainOwner.MissionToComplete = Mission.GetMissionForPlayerAlone(brainOwner.Identity, gameState);
-                    Console.Out.WriteLine($"{brainOwner.Name} deve: {brainOwner.MissionToComplete.Description}");
-                }
-            }
-            else
-            {
-                if(brainOwner.MyPartner is not null)
-                {
-                    if(brainOwner.MyPartner.MissionPart != MissionPart.DON_T_KNOW)
-                    {
-                        brainOwner.MissionToComplete = Mission.GetMission(brainOwner, brainOwner.MyPartner, gameState);
-                    }
-                }
-            }
-        }
 
+            if (brainOwner.MissionToComplete != null) return;
+            if (memory.IMustPlayAlone == YES_OR_NO.YES)
+            {
+                brainOwner.MissionToComplete = Mission.GetMissionForPlayerAlone(brainOwner.Identity, gameState);
+            }
+            else if (brainOwner.MyPartner is Player partner)
+            {
+                var (_, _, knownMission) = memory.GetKnownPlayerDetails(partner.Color);
+                if (knownMission != MissionPart.DON_T_KNOW)
+                    brainOwner.MissionToComplete = Mission.GetMission(brainOwner, partner, gameState);
+            }
+
+            // Il piano investigativo è superato appena scopriamo la missione.
+            if (brainOwner.MissionToComplete != null) CleanCurrentMovePlan();
+        }
         /// <summary>
         /// Da utilizzare se ci sono 3 giocatori. Stabilisce, in base a quello che il player sa, se deve giocare da solo o no
         /// </summary>
